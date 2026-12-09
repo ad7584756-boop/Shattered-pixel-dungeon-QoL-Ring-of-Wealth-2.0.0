@@ -408,7 +408,7 @@ public class YogDzewa extends Mob {
 		//but the very last fist to die does trigger the final phase
 		if (phase == 4 && findFist() == null){
 			yell(Messages.get(this, "hope"));
-			summonCooldown = Challenges.isAbsoluteNightmareMode() ? -1f : -15; //summon a burst of minions!
+			summonCooldown = Challenges.isAbsoluteNightmareMode() ? 0f : -15; //summon a burst of minions!
 			phase = 5;
 			if (Challenges.isOverkillMode()) spawnOverkillFists(8);
 			else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) spawnOverkillFists(6);
