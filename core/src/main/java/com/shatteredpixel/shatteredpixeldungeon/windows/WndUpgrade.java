@@ -71,6 +71,7 @@ public class WndUpgrade extends Window {
 
 	private RedButton btnUpgrade;
 	private RedButton btnCancel;
+	private RedButton[] quickUpgradeButtons;
 
 	public WndUpgrade( Item upgrader, Item toUpgrade, boolean force){
 
@@ -428,6 +429,33 @@ public class WndUpgrade extends Window {
 
 		// *** Buttons for confirming/cancelling ***
 
+		float buttonTop = bottom + 2*GAP;
+		if (upgrader instanceof ScrollOfUpgrade){
+			int available = upgrader.quantity();
+			Item moreUpgradeItem = Dungeon.hero.belongings.getItem(upgrader.getClass());
+			if (moreUpgradeItem != null && moreUpgradeItem != upgrader) available += moreUpgradeItem.quantity();
+			quickUpgradeButtons = new RedButton[6];
+			String[] labels = new String[]{"×10", "×100", "×1000", "×10000", "×100000", "×All"};
+			int[] amounts = new int[]{10, 100, 1000, 10000, 100000, -1};
+			for (int i = 0; i < quickUpgradeButtons.length; i++){
+				final int amount = amounts[i];
+				final int index = i;
+				quickUpgradeButtons[i] = new RedButton(labels[i]){
+					@Override
+					protected void onClick(){
+						super.onClick();
+						upgradeMultiple(toUpgrade, amount);
+					}
+				};
+				float x = (i % 2) * (WIDTH/2f + 1);
+				float y = buttonTop + (i / 2) * 15;
+				quickUpgradeButtons[i].setRect(x, y, WIDTH/2f - 1, 14);
+				quickUpgradeButtons[i].enable(Dungeon.hero.ready && (amount == -1 ? available > 0 : available >= amount));
+				add(quickUpgradeButtons[i]);
+			}
+			buttonTop += 3 * 15 + GAP;
+		}
+
 		btnUpgrade = new RedButton(Messages.get(this, "upgrade")){
 			@Override
 			protected void onClick() {
@@ -455,7 +483,7 @@ public class WndUpgrade extends Window {
 				}
 			}
 		};
-		btnUpgrade.setRect(0, bottom+2*GAP, WIDTH/2f, 16);
+		btnUpgrade.setRect(0, buttonTop, WIDTH/2f, 16);
 		add(btnUpgrade);
 
 		btnCancel = new RedButton(Messages.get(this, "back")){
@@ -471,7 +499,7 @@ public class WndUpgrade extends Window {
 			}
 
 		};
-		btnCancel.setRect(btnUpgrade.right()+1, bottom+2*GAP, WIDTH/2f, 16);
+		btnCancel.setRect(btnUpgrade.right()+1, buttonTop, WIDTH/2f, 16);
 		add(btnCancel);
 
 		btnUpgrade.enable(Dungeon.hero.ready);
@@ -485,11 +513,45 @@ public class WndUpgrade extends Window {
 
 	}
 
+	private void upgradeMultiple(Item item, int requested){
+		if (!(upgrader instanceof ScrollOfUpgrade) || Dungeon.hero == null || !Dungeon.hero.ready) return;
+		int available = upgrader.quantity();
+		Item more = Dungeon.hero.belongings.getItem(ScrollOfUpgrade.class);
+		if (more != null && more != upgrader) available += more.quantity();
+		int count = requested < 0 ? available : Math.min(requested, available);
+		Item upgraded = item;
+		int used = 0;
+		for (; used < count && upgraded.isUpgradable(); used++){
+			ScrollOfUpgrade scroll;
+			if (used == 0){
+				scroll = (ScrollOfUpgrade) upgrader;
+			} else {
+				scroll = (ScrollOfUpgrade) Dungeon.hero.belongings.getItem(ScrollOfUpgrade.class);
+			}
+			if (scroll == null) break;
+			scroll.readAnimation();
+			upgraded = scroll.upgradeItem(upgraded);
+			Sample.INSTANCE.play(Assets.Sounds.READ);
+			// The first scroll may already have been detached when an unidentified scroll was read.
+			if (!(force && used == 0)) scroll.detach(Dungeon.hero.belongings.backpack);
+		}
+		Item remaining = Dungeon.hero.belongings.getItem(ScrollOfUpgrade.class);
+		hide();
+		if (remaining != null && upgraded.isUpgradable()){
+			GameScene.show(new WndUpgrade(remaining, upgraded, false));
+		}
+	}
+
 	@Override
 	public synchronized void update() {
 		super.update();
 		if (!btnUpgrade.active && Dungeon.hero.ready){
 			btnUpgrade.enable(true);
+		}
+		if (quickUpgradeButtons != null && Dungeon.hero.ready){
+			for (RedButton button : quickUpgradeButtons){
+				if (!button.active) button.enable(true);
+			}
 		}
 	}
 
