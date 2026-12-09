@@ -244,7 +244,7 @@ public class TalentButton extends Button {
 				&& Dungeon.hero != null
 				&& Dungeon.hero.isAlive()
 				&& availableTalentPoints() > 0
-				&& Dungeon.hero.pointsInTalent(talent, divineBranch) < talent.maxPoints()) {
+				&& Dungeon.hero.pointsInTalent(talent) < talent.maxPoints()) {
 			return manualUpgradeWindow();
 		} else if (mode == Mode.METAMORPH_CHOOSE && Dungeon.hero != null && Dungeon.hero.isAlive()) {
 			return new WndInfoTalent(talent, pointsInTalent, new WndInfoTalent.TalentButtonCallback() {
@@ -420,7 +420,7 @@ public class TalentButton extends Button {
 	}
 
 	public void upgradeTalent(){
-		if (availableTalentPoints() > 0 && parent != null) {
+		if (availableTalentPoints() > 0 && parent != null && Dungeon.hero.pointsInTalent(talent) < talent.maxPoints()) {
 			Dungeon.hero.upgradeTalent(talent, divineBranch);
 			float oldWidth = fillApplied.width();
 			pointsInTalent++;
