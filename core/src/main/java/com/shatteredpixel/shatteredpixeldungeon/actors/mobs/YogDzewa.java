@@ -71,6 +71,10 @@ import java.util.HashSet;
 
 public class YogDzewa extends Mob {
 
+	// HP is stored in the engine's int range; this factor maps compressed HP to the requested long-range pool.
+	private int absoluteHpScale = 1;
+	private int absoluteBeamCharge = 0;
+
 	{
 		spriteClass = YogSprite.class;
 
@@ -97,11 +101,6 @@ public class YogDzewa extends Mob {
 	}
 
 	private int phase = 0;
-
-	// HP is stored in the engine's int range; this factor maps compressed HP to the
-	// requested long-range Absolute Nightmare health pool.
-	private int absoluteHpScale = 1;
-	private int absoluteBeamCharge = 0;
 
 	private float abilityCooldown;
 	private static final int MIN_ABILITY_CD = 10;
