@@ -12,7 +12,7 @@ on:
         required: false
         type: string
   push:
-    branches: [main]
+    branches: [main, inferno-expansion-2.0.0-completion]
 
 permissions:
   contents: read
