@@ -106,6 +106,9 @@ public class TengusMask extends Item {
 		curUser.subClass = way;
 		Talent.initSubclassTalents(curUser);
 		TalentAutoPlan.tryApply( curUser );
+		if (curUser.divineTalentClass != null && curUser.divineTalentSubClass == HeroSubClass.NONE){
+			ScrollOfDivineBranch.chooseDivineSubclass(curUser, null);
+		}
 
 		if (way == HeroSubClass.ASSASSIN && curUser.invisible > 0){
 			Buff.affect(curUser, Preparation.class);
