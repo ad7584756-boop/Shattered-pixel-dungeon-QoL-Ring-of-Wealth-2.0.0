@@ -41,6 +41,8 @@ public class Statistics {
 	public static int ankhsUsed;
 	public static int experienceEarned;
 	public static boolean overkillYogKilled;
+	public static boolean mysticalRewardObtained;
+	public static boolean divineRewardObtained;
 	//tracks every item type 'seen' this run (i.e. would be added to catalogs)
 	public static HashSet<Class> itemTypesDiscovered = new HashSet<>();
 
@@ -102,6 +104,8 @@ public class Statistics {
 		ankhsUsed		= 0;
 		experienceEarned = 0;
 		overkillYogKilled = false;
+		mysticalRewardObtained = false;
+		divineRewardObtained = false;
 		itemTypesDiscovered.clear();
 
 		progressScore   = 0;
@@ -165,6 +169,8 @@ public class Statistics {
 	private static final String ANKHS		= "ankhsUsed";
 	private static final String EXPERIENCE_EARNED = "experience_earned";
 	private static final String OVERKILL_YOG_KILLED = "overkill_yog_killed";
+	private static final String MYSTICAL_REWARD_OBTAINED = "mystical_reward_obtained";
+	private static final String DIVINE_REWARD_OBTAINED = "divine_reward_obtained";
 
 	private static final String PROG_SCORE	    = "prog_score";
 	private static final String ITEM_VAL	    = "item_val";
@@ -214,6 +220,8 @@ public class Statistics {
 		bundle.put( ANKHS,		ankhsUsed );
 		bundle.put(EXPERIENCE_EARNED, experienceEarned);
 		bundle.put(OVERKILL_YOG_KILLED, overkillYogKilled);
+		bundle.put(MYSTICAL_REWARD_OBTAINED, mysticalRewardObtained);
+		bundle.put(DIVINE_REWARD_OBTAINED, divineRewardObtained);
 		bundle.put( ITEM_TYPES_DISCOVERED, itemTypesDiscovered.toArray(new Class<?>[0]) );
 
 		bundle.put( PROG_SCORE,  progressScore );
@@ -267,6 +275,8 @@ public class Statistics {
 		ankhsUsed		= bundle.getInt( ANKHS );
 		experienceEarned = bundle.getInt(EXPERIENCE_EARNED);
 		overkillYogKilled = bundle.getBoolean(OVERKILL_YOG_KILLED);
+		mysticalRewardObtained = bundle.getBoolean(MYSTICAL_REWARD_OBTAINED);
+		divineRewardObtained = bundle.getBoolean(DIVINE_REWARD_OBTAINED);
 
 		if (bundle.contains( ITEM_TYPES_DISCOVERED )) {
 			itemTypesDiscovered = new HashSet<>(Arrays.asList(bundle.getClassArray(ITEM_TYPES_DISCOVERED)));
