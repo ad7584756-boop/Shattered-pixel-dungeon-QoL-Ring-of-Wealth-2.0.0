@@ -229,6 +229,8 @@ public class Hero extends Char {
 	public LinkedHashMap<Talent, Talent> metamorphedTalents = new LinkedHashMap<>();
 	/** Optional divine second base-class talent branch; it has an independent tier-matched point pool. */
 	public HeroClass divineTalentClass = null;
+	public HeroSubClass divineTalentSubClass = HeroSubClass.NONE;
+	public ArmorAbility divineTalentArmorAbility = null;
 	public ArrayList<LinkedHashMap<Talent, Integer>> divineTalents = new ArrayList<>();
 
 	/** Per-run auto talent priority; null = not configured yet for this tier. Empty list = no auto-spend. */
@@ -357,6 +359,8 @@ public class Hero extends Char {
 	private static final String HTBOOST     = "htboost";
 	private static final String CUSTOM_NAME = "custom_name";
 	private static final String DIVINE_TALENT_CLASS = "divine_talent_class";
+	private static final String DIVINE_TALENT_SUBCLASS = "divine_talent_subclass";
+	private static final String DIVINE_TALENT_ABILITY = "divine_talent_ability";
 	private static final String DIVINE_TALENT_TIER = "divine_talent_tier_";
 	
 	@Override
@@ -380,6 +384,8 @@ public class Hero extends Char {
 		Talent.storeTalentsInBundle( bundle, this );
 		if (divineTalentClass != null){
 			bundle.put(DIVINE_TALENT_CLASS, divineTalentClass);
+			bundle.put(DIVINE_TALENT_SUBCLASS, divineTalentSubClass);
+			bundle.put(DIVINE_TALENT_ABILITY, divineTalentArmorAbility);
 			for (int i = 0; i < divineTalents.size(); i++){
 				Bundle tierBundle = new Bundle();
 				for (Talent talent : divineTalents.get(i).keySet()){
@@ -445,8 +451,12 @@ public class Hero extends Char {
 		Talent.restoreTalentsFromBundle( bundle, this );
 		if (bundle.contains(DIVINE_TALENT_CLASS)){
 			divineTalentClass = bundle.getEnum(DIVINE_TALENT_CLASS, HeroClass.class);
+			divineTalentSubClass = bundle.getEnum(DIVINE_TALENT_SUBCLASS, HeroSubClass.class);
+			divineTalentArmorAbility = (ArmorAbility)bundle.get(DIVINE_TALENT_ABILITY);
 			divineTalents = new ArrayList<>();
 			Talent.initClassTalents(divineTalentClass, divineTalents);
+			Talent.initSubclassTalents(divineTalentSubClass, divineTalents);
+			Talent.initArmorTalents(divineTalentArmorAbility, divineTalents);
 			for (int i = 0; i < divineTalents.size(); i++){
 				String key = DIVINE_TALENT_TIER + (i+1);
 				if (bundle.contains(key)){
@@ -463,6 +473,8 @@ public class Hero extends Char {
 			}
 		} else {
 			divineTalentClass = null;
+			divineTalentSubClass = HeroSubClass.NONE;
+			divineTalentArmorAbility = null;
 			divineTalents = new ArrayList<>();
 		}
 		talentAutoOrderTier1 = readTalentAutoOrderFromBundle( bundle, TALENT_AUTO_ORDER_1 );
@@ -558,15 +570,36 @@ public class Hero extends Char {
 		return total;
 	}
 
-	/** The divine branch receives its own tier-matched point pool. */
+	/** The divine branch receives its own tier-matched point pool and its own unlocks. */
 	public int divineTalentPointsAvailable(int tier){
-		if (divineTalentClass == null) return 0;
-		return talentPointsAvailable(tier) + talentPointsSpent(tier) - divineTalentPointsSpent(tier);
+		if (divineTalentClass == null || lvl < (Talent.tierLevelThresholds[tier] - 1)
+				|| (tier == 3 && divineTalentSubClass == HeroSubClass.NONE)
+				|| (tier == 4 && divineTalentArmorAbility == null)) return 0;
+		int bonus = divineBonusTalentPoints(tier);
+		if (lvl >= Talent.tierLevelThresholds[tier+1]){
+			return Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] - divineTalentPointsSpent(tier) + bonus;
+		} else {
+			return 1 + lvl - Talent.tierLevelThresholds[tier] - divineTalentPointsSpent(tier) + bonus;
+		}
+	}
+
+	public int divineBonusTalentPoints(int tier){
+		if (divineTalentClass == null || lvl < (Talent.tierLevelThresholds[tier] - 1)
+				|| (tier == 3 && divineTalentSubClass == HeroSubClass.NONE)
+				|| (tier == 4 && divineTalentArmorAbility == null)) return 0;
+		if (buff(PotionOfDivineInspiration.DivineInspirationTracker.class) != null
+				&& buff(PotionOfDivineInspiration.DivineInspirationTracker.class).isBoosted(tier)) return 2;
+		return 0;
 	}
 
 	/** True when a class is the hero's original class or the chosen divine talent branch. */
 	public boolean hasTalentClass(HeroClass cls){
 		return heroClass == cls || divineTalentClass == cls;
+	}
+
+	/** True when either the primary hero or the divine branch owns this subclass. */
+	public boolean hasSubClass(HeroSubClass cls){
+		return subClass == cls || divineTalentSubClass == cls;
 	}
 
 	public int talentPointsAvailable(int tier){
@@ -797,7 +830,7 @@ public class Hero extends Char {
 
 		if (wasEnemy) GraveRoster.noteOffense();
 
-		if (hit && subClass == HeroSubClass.GLADIATOR && wasEnemy){
+		if (hit && hasSubClass(HeroSubClass.GLADIATOR) && wasEnemy){
 			Buff.affect( this, Combo.class ).hit( enemy );
 		}
 
@@ -1879,7 +1912,7 @@ public class Hero extends Char {
 				damage = buff(BodyForm.BodyFormBuff.class).enchant().proc(new WornShortsword(), this, enemy, damage);
 			}
 			if (enemy.isAlive() && buff(HolyWeapon.HolyWepBuff.class) != null) {
-				int dmg = subClass == HeroSubClass.PALADIN ? 6 : 2;
+				int dmg = hasSubClass(HeroSubClass.PALADIN) ? 6 : 2;
 				enemy.damage(Math.round(dmg * Weapon.Enchantment.genericProcChanceMultiplier(this)), HolyWeapon.INSTANCE);
 			}
 			if (enemy.isAlive() && buff(Smite.SmiteTracker.class) != null) {
@@ -1923,7 +1956,7 @@ public class Hero extends Char {
 	@Override
 	public int defenseProc( Char enemy, int damage ) {
 		
-		if (damage > 0 && subClass == HeroSubClass.BERSERKER){
+		if (damage > 0 && hasSubClass(HeroSubClass.BERSERKER)){
 			Berserk berserk = Buff.affect(this, Berserk.class);
 			berserk.damage(damage);
 		}
@@ -1936,7 +1969,7 @@ public class Hero extends Char {
 				damage = buff(BodyForm.BodyFormBuff.class).glyph().proc(new ClothArmor(), enemy, this, damage);
 			}
 			if (buff(HolyWard.HolyArmBuff.class) != null){
-				int blocking = subClass == HeroSubClass.PALADIN ? 3 : 1;
+				int blocking = hasSubClass(HeroSubClass.PALADIN) ? 3 : 1;
 				damage -= Math.round(blocking * Armor.Glyph.genericProcChanceMultiplier(enemy));
 			}
 		}
@@ -2234,7 +2267,7 @@ public class Hero extends Char {
 				buff(GreaterHaste.class).spendMove();
 			}
 
-			if (subClass == HeroSubClass.FREERUNNER){
+			if (hasSubClass(HeroSubClass.FREERUNNER)){
 				Buff.affect(this, Momentum.class).gainStack();
 			}
 			
