@@ -65,7 +65,7 @@ import com.watabou.utils.Random;
 public abstract class YogFist extends Mob {
 
 	{
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 100000 : 300;
+		HP = HT = Challenges.isOverkillMode() ? 100000 : 300;
 		defenseSkill = 20;
 
 		viewDistance = Light.DISTANCE;
@@ -188,7 +188,7 @@ public abstract class YogFist extends Mob {
 	@Override
 	public int attackProc(Char enemy, int damage) {
 		damage = super.attackProc(enemy, damage);
-		return Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? Math.max(1001, damage) : damage;
+		return Challenges.isOverkillMode() ? Math.max(1001, damage) : damage;
 	}
 
 	@Override
