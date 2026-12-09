@@ -583,9 +583,13 @@ public class YogDzewa extends Mob {
 		Dungeon.level.occupyCell(fist);
 	}
 
+	public boolean isAbsoluteFinalPhase(){ return Challenges.isAbsoluteNightmareMode() && phase == 5; }
+
 	public void updateVisibility( Level level ){
 		int viewDistance = 4;
-		if (phase > 1 && isAlive()){
+		if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+			viewDistance = 1;
+		} else if (phase > 1 && isAlive()){
 			viewDistance = Math.max(4 - (phase-1), 1);
 		}
 		if (Dungeon.isChallenged(Challenges.DARKNESS)) {
@@ -593,6 +597,11 @@ public class YogDzewa extends Mob {
 		}
 		level.viewDistance = viewDistance;
 		if (Dungeon.hero != null) {
+			if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+				Light light = Dungeon.hero.buff(Light.class);
+				if (light != null) light.detach();
+				Dungeon.hero.viewDistance = 1;
+			}
 			if (Dungeon.hero.buff(Light.class) == null) {
 				Dungeon.hero.viewDistance = level.viewDistance;
 			}
