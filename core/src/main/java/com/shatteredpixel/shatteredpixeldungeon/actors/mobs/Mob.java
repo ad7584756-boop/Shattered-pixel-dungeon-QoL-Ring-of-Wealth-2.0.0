@@ -159,7 +159,7 @@ public abstract class Mob extends Char {
 			HT = Math.round(HT * AscensionChallenge.statModifier(this));
 			HP = Math.round(HT * percent);
 			firstAdded = false;
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)
+			if (Challenges.isOverkillMode()
 					&& alignment == Alignment.ENEMY && !properties().contains(Property.BOSS)){
 				float multiplier = Challenges.overkillMonsterMultiplier();
 				HT = Math.max(1, Math.round(HT * multiplier));
