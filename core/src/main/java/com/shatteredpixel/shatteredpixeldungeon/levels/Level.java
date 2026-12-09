@@ -96,6 +96,8 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.HighGrass;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ShockingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
@@ -323,6 +325,8 @@ public abstract class Level implements Bundlable {
 		
 		buildFlagMaps();
 		cleanWalls();
+		addAbsoluteNightmareHazards();
+		buildFlagMaps();
 		
 		createMobs();
 		createItems();
@@ -542,6 +546,44 @@ public abstract class Level implements Bundlable {
 		return length;
 	}
 	
+	/**
+	 * Absolute Nightmare floors contain visible elemental hazard glyphs.
+	 * Boss floors receive a denser pattern than regular floors.
+	 */
+	private void addAbsoluteNightmareHazards(){
+		if (!Challenges.isAbsoluteNightmareMode() || Dungeon.branch != 0) return;
+
+		ArrayList<Integer> candidates = new ArrayList<>();
+		int entranceCell = entrance();
+		int exitCell = exit();
+		for (int cell = 0; cell < length; cell++){
+			if (!passable[cell] || (map[cell] != Terrain.EMPTY && map[cell] != Terrain.EMPTY_DECO)
+					|| traps.containsKey(cell)) continue;
+			if (entranceCell >= 0 && distance(cell, entranceCell) <= 3) continue;
+			if (exitCell >= 0 && distance(cell, exitCell) <= 4) continue;
+			candidates.add(cell);
+		}
+
+		int count = Dungeon.bossLevel() ? 8 : 4;
+		for (int i = 0; i < count && !candidates.isEmpty(); i++){
+			int cell = Random.element(candidates);
+			candidates.remove(Integer.valueOf(cell));
+
+			Trap trap;
+			int region = Math.max(0, (Dungeon.depth - 1) / 5);
+			if (region == 0 || (region == 4 && i % 2 == 0)){
+				trap = new BlazingTrap();
+			} else {
+				trap = new ShockingTrap();
+			}
+
+			map[cell] = Terrain.TRAP;
+			trap.set(cell);
+			trap.visible = true;
+			traps.put(cell, trap);
+		}
+	}
+
 	public String tilesTex() {
 		return null;
 	}
