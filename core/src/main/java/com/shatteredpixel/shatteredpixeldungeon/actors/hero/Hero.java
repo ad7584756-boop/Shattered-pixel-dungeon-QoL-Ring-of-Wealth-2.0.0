@@ -536,10 +536,13 @@ public class Hero extends Char {
 	}
 
 	public int pointsInTalent( Talent talent ){
-		for (LinkedHashMap<Talent, Integer> tier : talents){
-			if (tier.containsKey(talent)) return tier.get(talent);
-		}
-		for (LinkedHashMap<Talent, Integer> tier : divineTalents){
+		return Math.min(talent.maxPoints(), pointsInTalent(talent, false) + pointsInTalent(talent, true));
+	}
+
+	/** Returns ranks spent in one specific talent branch, for independent branch UI. */
+	public int pointsInTalent(Talent talent, boolean divineBranch){
+		ArrayList<LinkedHashMap<Talent, Integer>> branch = divineBranch ? divineTalents : talents;
+		for (LinkedHashMap<Talent, Integer> tier : branch){
 			if (tier.containsKey(talent)) return tier.get(talent);
 		}
 		return 0;
