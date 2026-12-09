@@ -972,7 +972,13 @@ public abstract class Mob extends Char {
 
 	@Override
 	public float speed() {
-		return super.speed() * AscensionChallenge.enemySpeedModifier(this);
+		float speed = super.speed() * AscensionChallenge.enemySpeedModifier(this);
+		if (Challenges.isAbsoluteNightmareMode() && alignment == Alignment.ENEMY){
+			for (Char ch : Actor.chars()){
+				if (ch instanceof YogDzewa && ((YogDzewa)ch).isAbsoluteFinalPhase()) return speed * 2f;
+			}
+		}
+		return speed;
 	}
 
 	public final boolean surprisedBy( Char enemy ){
