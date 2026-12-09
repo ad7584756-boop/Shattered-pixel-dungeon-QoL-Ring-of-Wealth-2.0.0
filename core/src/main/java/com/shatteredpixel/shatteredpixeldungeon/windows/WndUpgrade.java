@@ -72,6 +72,7 @@ public class WndUpgrade extends Window {
 	private RedButton btnUpgrade;
 	private RedButton btnCancel;
 	private RedButton[] quickUpgradeButtons;
+	private int[] quickUpgradeAmounts;
 
 	public WndUpgrade( Item upgrader, Item toUpgrade, boolean force){
 
@@ -436,10 +437,9 @@ public class WndUpgrade extends Window {
 			if (moreUpgradeItem != null && moreUpgradeItem != upgrader) available += moreUpgradeItem.quantity();
 			quickUpgradeButtons = new RedButton[6];
 			String[] labels = new String[]{"×10", "×100", "×1000", "×10000", "×100000", "×All"};
-			int[] amounts = new int[]{10, 100, 1000, 10000, 100000, -1};
+			quickUpgradeAmounts = new int[]{10, 100, 1000, 10000, 100000, -1};
 			for (int i = 0; i < quickUpgradeButtons.length; i++){
-				final int amount = amounts[i];
-				final int index = i;
+				final int amount = quickUpgradeAmounts[i];
 				quickUpgradeButtons[i] = new RedButton(labels[i]){
 					@Override
 					protected void onClick(){
@@ -549,8 +549,12 @@ public class WndUpgrade extends Window {
 			btnUpgrade.enable(true);
 		}
 		if (quickUpgradeButtons != null && Dungeon.hero.ready){
-			for (RedButton button : quickUpgradeButtons){
-				if (!button.active) button.enable(true);
+			int available = upgrader.quantity();
+			Item more = Dungeon.hero.belongings.getItem(upgrader.getClass());
+			if (more != null && more != upgrader) available += more.quantity();
+			for (int i = 0; i < quickUpgradeButtons.length; i++){
+				int amount = quickUpgradeAmounts[i];
+				quickUpgradeButtons[i].enable(amount == -1 ? available > 0 : available >= amount);
 			}
 		}
 	}
