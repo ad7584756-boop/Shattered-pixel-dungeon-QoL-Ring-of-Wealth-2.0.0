@@ -576,7 +576,7 @@ public class Hero extends Char {
 	/** The divine branch receives its own tier-matched point pool and its own unlocks. */
 	public int divineTalentPointsAvailable(int tier){
 		if (divineTalentClass == null || lvl < (Talent.tierLevelThresholds[tier] - 1)
-				|| (tier == 3 && (divineTalentSubClass == null || divineTalentSubClass == HeroSubClass.NONE))
+				|| (tier >= 3 && (divineTalentSubClass == null || divineTalentSubClass == HeroSubClass.NONE))
 				|| (tier == 4 && divineTalentArmorAbility == null)) return 0;
 		int bonus = divineBonusTalentPoints(tier);
 		if (lvl >= Talent.tierLevelThresholds[tier+1]){
