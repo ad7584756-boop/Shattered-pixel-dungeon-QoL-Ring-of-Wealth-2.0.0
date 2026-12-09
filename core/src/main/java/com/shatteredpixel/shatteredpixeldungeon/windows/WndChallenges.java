@@ -67,15 +67,17 @@ public class WndChallenges extends Window {
 			final String challenge = Challenges.NAME_IDS[i];
 			
 			final boolean overkill = Challenges.MASKS[i] == Challenges.OVERKILL_DOOM_MODE;
-			CheckBox cb = new CheckBox( overkill ? Messages.get(Challenges.class, challenge) : Messages.titleCase(Messages.get(Challenges.class, challenge)) ){
+			final boolean absoluteNightmare = Challenges.MASKS[i] == Challenges.ABSOLUTE_NIGHTMARE_MODE;
+			CheckBox cb = new CheckBox( overkill || absoluteNightmare ? Messages.get(Challenges.class, challenge) : Messages.titleCase(Messages.get(Challenges.class, challenge)) ){
 				@Override
 				protected void layout(){
 					super.layout();
 					if (overkill) text.hardlight(0xFFFF3038);
+					else if (absoluteNightmare) text.hardlight(0xFFB34CFF);
 				}
 			};
 			cb.checked( (checked & Challenges.MASKS[i]) != 0
-					|| (overkill && (checked & Challenges.LEGACY_GODS_CHOSEN_ONE) != 0) );
+					|| (overkill && ((checked & Challenges.LEGACY_GODS_CHOSEN_ONE) != 0 || (checked & Challenges.ABSOLUTE_NIGHTMARE_MODE) != 0)) );
 			cb.active = editable;
 
 			if (i > 0) {
@@ -114,6 +116,7 @@ public class WndChallenges extends Window {
 					value |= Challenges.MASKS[i];
 				}
 			}
+			if ((value & Challenges.ABSOLUTE_NIGHTMARE_MODE) != 0) value |= Challenges.OVERKILL_DOOM_MODE;
 			SPDSettings.challenges( value );
 		}
 
