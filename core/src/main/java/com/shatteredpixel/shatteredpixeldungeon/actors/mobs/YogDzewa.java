@@ -293,7 +293,7 @@ public class YogDzewa extends Mob {
 				spend(TICK);
 			} else if (abilityCooldown <= 0){
 
-				int beams = 1 + (HT - HP)/400;
+				int beams = Challenges.isAbsoluteNightmareMode() ? 1 : 1 + (HT - HP)/400;
 				HashSet<Integer> affectedCells = new HashSet<>();
 				for (int i = 0; i < beams; i++){
 
