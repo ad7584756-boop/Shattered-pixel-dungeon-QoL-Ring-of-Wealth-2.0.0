@@ -72,7 +72,7 @@ public class YogDzewa extends Mob {
 	{
 		spriteClass = YogSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 100000000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200000 : 1000);
+		HP = HT = Challenges.isOverkillMode() ? 100000000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200000 : 1000);
 
 		EXP = 50;
 
@@ -132,7 +132,7 @@ public class YogDzewa extends Mob {
 	private ArrayList<Class> regularSummons = new ArrayList<>();
 	{
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-			for (int i = 0; i < (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 18 : 6); i++){
+			for (int i = 0; i < (Challenges.isOverkillMode() ? 18 : 6); i++){
 				if (i >= 4){
 					regularSummons.add(YogRipper.class);
 				} else if (i >= Statistics.spawnersAlive){
@@ -142,7 +142,7 @@ public class YogDzewa extends Mob {
 				}
 			}
 		} else {
-			for (int i = 0; i < (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 12 : 4); i++){
+			for (int i = 0; i < (Challenges.isOverkillMode() ? 12 : 4); i++){
 				if (i >= Statistics.spawnersAlive){
 					regularSummons.add(Larva.class);
 				} else {
@@ -225,7 +225,7 @@ public class YogDzewa extends Mob {
 					}
 
 					if (hit( this, ch, true )) {
-						if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+						if (Challenges.isOverkillMode()) {
 							ch.damage(10000, new Eye.DeathGaze());
 						} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 							ch.damage(1000, new Eye.DeathGaze());
@@ -300,7 +300,7 @@ public class YogDzewa extends Mob {
 			}
 
 			while (summonCooldown <= 0){
-				int burstCount = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1);
+				int burstCount = Challenges.isOverkillMode() ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1);
 				boolean failedToSpawn = false;
 				for (int burst = 0; burst < burstCount; burst++){
 					Class<?extends Mob> cls = regularSummons.remove(0);
@@ -361,11 +361,11 @@ public class YogDzewa extends Mob {
 
 		}
 
-		if (summonCooldown > 0) summonCooldown -= Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f);
+		if (summonCooldown > 0) summonCooldown -= Challenges.isOverkillMode() ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f);
 		if (abilityCooldown > 0) abilityCooldown--;
 
 		// Overkill enters its accelerated final intensity at 10% HP (10 million of 100 million).
-		boolean overkillFinalIntensity = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && HP <= HT / 10;
+		boolean overkillFinalIntensity = Challenges.isOverkillMode() && HP <= HT / 10;
 		if ((phase == 5 || overkillFinalIntensity) && abilityCooldown > 2){
 			abilityCooldown = 2;
 		}
@@ -379,7 +379,7 @@ public class YogDzewa extends Mob {
 	@Override
 	protected void onAdd(){
 		super.onAdd();
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && buff(ChampionEnemy.Growing.class) == null){
+		if (Challenges.isOverkillMode() && buff(ChampionEnemy.Growing.class) == null){
 			Buff.affect(this, ChampionEnemy.Growing.class);
 		}
 	}
@@ -398,10 +398,10 @@ public class YogDzewa extends Mob {
 			yell(Messages.get(this, "hope"));
 			summonCooldown = -15; //summon a burst of minions!
 			phase = 5;
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) spawnOverkillFists(8);
+			if (Challenges.isOverkillMode()) spawnOverkillFists(8);
 			else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) spawnOverkillFists(6);
 			BossHealthBar.bleed(true);
-			if (!Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)){
+			if (!Challenges.isOverkillMode()){
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
@@ -436,7 +436,7 @@ public class YogDzewa extends Mob {
 		if (phase == 0 || findFist() != null) return;
 
 		if (phase < 4) {
-			HP = Math.max(HP, HT - ((Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300) * phase);
+			HP = Math.max(HP, HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300) * phase);
 		} else if (phase == 4) {
 			HP = Math.max(HP, 100);
 		}
@@ -447,13 +447,13 @@ public class YogDzewa extends Mob {
 			summonCooldown -= dmgTaken / 10f;
 		}
 
-		if (phase < 4 && HP <= HT - ((Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300)*phase){
+		if (phase < 4 && HP <= HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300)*phase){
 
 			phase++;
 
 			// In Overkill, switch to the finale soundtrack as soon as Yog reaches 10 million HP.
 			// This is one tenth of its 100 million base HP, matching the normal 100/1000 threshold.
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && HP <= HT / 10 && phase == 3){
+			if (Challenges.isOverkillMode() && HP <= HT / 10 && phase == 3){
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
@@ -471,7 +471,7 @@ public class YogDzewa extends Mob {
 			GLog.n(Messages.get(this, "darkness"));
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+			if (Challenges.isOverkillMode()) {
 				spawnOverkillFists(8);
 			} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 				spawnOverkillFists(4);
@@ -508,7 +508,7 @@ public class YogDzewa extends Mob {
 
 		int targetPos = Dungeon.level.exit() + Dungeon.level.width();
 
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
+		if (Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 			// Multiple fists need distinct cells. Search outward around the arena exit
 			// instead of restricting summons to the same three positions.
 			int bestPos = -1;
@@ -605,7 +605,7 @@ public class YogDzewa extends Mob {
 		updateVisibility(Dungeon.level);
 
 		GameScene.bossSlain();
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) Statistics.overkillYogKilled = true;
+		if (Challenges.isOverkillMode()) Statistics.overkillYogKilled = true;
 		StreamingEvents.bossSlainDepthPending = Dungeon.depth;
 
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && Statistics.spawnersAlive == 4){
@@ -639,7 +639,7 @@ public class YogDzewa extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.play(Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)
+					Music.INSTANCE.play(Challenges.isOverkillMode()
 							? Assets.Music.HALLS_OVERKILL_BOSS : Assets.Music.HALLS_BOSS, true);
 				}
 			});
