@@ -451,7 +451,7 @@ public class Hero extends Char {
 		Talent.restoreTalentsFromBundle( bundle, this );
 		if (bundle.contains(DIVINE_TALENT_CLASS)){
 			divineTalentClass = bundle.getEnum(DIVINE_TALENT_CLASS, HeroClass.class);
-			divineTalentSubClass = bundle.getEnum(DIVINE_TALENT_SUBCLASS, HeroSubClass.class);
+			divineTalentSubClass = bundle.contains(DIVINE_TALENT_SUBCLASS) ? bundle.getEnum(DIVINE_TALENT_SUBCLASS, HeroSubClass.class) : HeroSubClass.NONE;
 			divineTalentArmorAbility = (ArmorAbility)bundle.get(DIVINE_TALENT_ABILITY);
 			divineTalents = new ArrayList<>();
 			Talent.initClassTalents(divineTalentClass, divineTalents);
@@ -573,7 +573,7 @@ public class Hero extends Char {
 	/** The divine branch receives its own tier-matched point pool and its own unlocks. */
 	public int divineTalentPointsAvailable(int tier){
 		if (divineTalentClass == null || lvl < (Talent.tierLevelThresholds[tier] - 1)
-				|| (tier == 3 && divineTalentSubClass == HeroSubClass.NONE)
+				|| (tier == 3 && (divineTalentSubClass == null || divineTalentSubClass == HeroSubClass.NONE))
 				|| (tier == 4 && divineTalentArmorAbility == null)) return 0;
 		int bonus = divineBonusTalentPoints(tier);
 		if (lvl >= Talent.tierLevelThresholds[tier+1]){
@@ -1920,36 +1920,27 @@ public class Hero extends Char {
 			}
 		}
 		
-		switch (subClass) {
-		case SNIPER:
-			if (wep instanceof MissileWeapon && !(wep instanceof SpiritBow.SpiritArrow) && enemy != this) {
-				Actor.add(new Actor() {
-					
-					{
-						actPriority = VFX_PRIO;
-					}
-					
-					@Override
-					protected boolean act() {
-						if (enemy.isAlive()) {
-							if (hasTalent(Talent.SHARED_UPGRADES)){
-								int levelBonus = Math.min( 2*pointsInTalent(Talent.SHARED_UPGRADES), wep.buffedLvl() );
-								// bonus dmg is 16.67% x weapon level, max of 2/4/6
-								float bonusDmg = levelBonus/6f;
-								Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + levelBonus).set(enemy.id(), bonusDmg);
-							} else {
-								Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION).set(enemy.id(), 0);
-							}
+		if (hasSubClass(HeroSubClass.SNIPER) && wep instanceof MissileWeapon && !(wep instanceof SpiritBow.SpiritArrow) && enemy != this) {
+			Actor.add(new Actor() {
+				{
+					actPriority = VFX_PRIO;
+				}
+				@Override
+				protected boolean act() {
+					if (enemy.isAlive()) {
+						if (hasTalent(Talent.SHARED_UPGRADES)){
+							int levelBonus = Math.min(2*pointsInTalent(Talent.SHARED_UPGRADES), wep.buffedLvl());
+						float bonusDmg = levelBonus/6f;
+						Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION + levelBonus).set(enemy.id(), bonusDmg);
+						} else {
+							Buff.prolong(Hero.this, SnipersMark.class, SnipersMark.DURATION).set(enemy.id(), 0);
 						}
-						Actor.remove(this);
-						return true;
 					}
-				});
-			}
-			break;
-		default:
+					Actor.remove(this);
+					return true;
+				}
+			});
 		}
-		
 		return damage;
 	}
 	
