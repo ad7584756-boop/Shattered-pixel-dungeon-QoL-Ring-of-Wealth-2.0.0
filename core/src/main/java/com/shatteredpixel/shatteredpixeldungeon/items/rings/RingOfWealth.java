@@ -363,16 +363,18 @@ public class RingOfWealth extends Ring {
 		int effectiveLevel = Math.max(0, level);
 		if (effectiveLevel < 15) return null;
 		float mysticalChance = effectiveLevel < 20 ? 0.002f : 0.0019f;
+		if (Statistics.mysticalRewardObtained) mysticalChance = 0f;
 		float divineChance = 0f;
 		if (effectiveLevel >= 1000) divineChance = 0.0009f;
 		else if (effectiveLevel >= 500) divineChance = 0.0005f;
 		else if (effectiveLevel >= 100) divineChance = 0.0002f;
 		else if (effectiveLevel >= 20) divineChance = 0.0001f;
-		if ((Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)
+		if (Statistics.divineRewardObtained || (Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)
 				|| Dungeon.isChallenged(Challenges.NO_SCROLLS)) divineChance = 0f;
 		float roll = Random.Float();
 		if (roll < divineChance){
 			latestDropTier = 6;
+			Statistics.divineRewardObtained = true;
 			return new ScrollOfDivineBranch();
 		}
 		if (roll < divineChance + mysticalChance) return genMysticalReward(level);
@@ -381,26 +383,47 @@ public class RingOfWealth extends Ring {
 
 	private static int rollEquipmentRarity(int level){
 		int effectiveLevel = Math.max(0, level);
-		float common, rare, epic, mystical, divine;
-		if (effectiveLevel < 5){
-			common = 0.60f; rare = 0.30f; epic = 0.07f; mystical = 0f; divine = 0f;
-		} else if (effectiveLevel < 10){
-			common = 0.45f; rare = 0.35f; epic = 0.15f; mystical = 0f; divine = 0f;
-		} else if (effectiveLevel < 15){
-			common = 0.25f; rare = 0.40f; epic = 0.25f; mystical = 0f; divine = 0f;
-		} else if (effectiveLevel < 20){
-			common = 0f; rare = 0.20f; epic = 0.60f; mystical = 0.002f; divine = 0f;
+		float progress = Math.min(1f, effectiveLevel / 1000f);
+
+		// The distribution moves smoothly from the original 60/30/7/3 table
+		// to the +1000 target: 40% epic, 30% legendary, 20% mystical, 10% divine.
+		float common = 0.60f * (1f - progress);
+		float rare = 0.30f * (1f - progress);
+		float epic = 0.07f + 0.33f * progress;
+		float legendary = 0.03f + 0.27f * progress;
+		float mystical = 0.20f * progress;
+		float divine = 0.10f * progress;
+
+		if (Statistics.mysticalRewardObtained) mystical = 0f;
+		if (Statistics.divineRewardObtained
+				|| (Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)
+				|| Dungeon.isChallenged(Challenges.NO_SCROLLS)) divine = 0f;
+
+		// Once both unique reward families are exhausted, use the requested
+		// fallback table instead of rolling either reward again.
+		if (effectiveLevel >= 15 && mystical == 0f && divine == 0f
+				&& (Statistics.mysticalRewardObtained || Statistics.divineRewardObtained
+				|| (Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)
+				|| Dungeon.isChallenged(Challenges.NO_SCROLLS))){
+			common = 0f;
+			rare = 0.10f;
+			epic = 0.50f;
+			legendary = 0.40f;
 		} else {
-			common = 0f; rare = 0f; epic = 0.60f; mystical = 0.0019f;
-			if (effectiveLevel >= 1000) divine = 0.0009f;
-			else if (effectiveLevel >= 500) divine = 0.0005f;
-			else if (effectiveLevel >= 100) divine = 0.0002f;
-			else divine = 0.0001f;
-			// A hero can only select one additional class branch per run.
-			if ((Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)
-					|| Dungeon.isChallenged(Challenges.NO_SCROLLS)) divine = 0f;
+			float total = common + rare + epic + legendary + mystical + divine;
+			if (total <= 0f){
+				common = 0f; rare = 0.10f; epic = 0.50f; legendary = 0.40f;
+				mystical = 0f; divine = 0f;
+			} else {
+				common /= total;
+				rare /= total;
+				epic /= total;
+				legendary /= total;
+				mystical /= total;
+				divine /= total;
+			}
 		}
-		float legendary = 1f - common - rare - epic - mystical - divine;
+
 		float roll = Random.Float();
 		if (roll < common) return 1;
 		roll -= common;
@@ -416,6 +439,7 @@ public class RingOfWealth extends Ring {
 
 	/** Returns an authentic signature item belonging to a different hero class. */
 	private static Item genMysticalReward( int level ){
+		if (Statistics.mysticalRewardObtained || Dungeon.hero == null) return null;
 		com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass[] classes = com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass.values();
 		ArrayList<com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass> otherClasses = new ArrayList<>();
 		for (com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass cls : classes){
@@ -441,6 +465,7 @@ public class RingOfWealth extends Ring {
 		reward.cursed = false;
 		reward.cursedKnown = true;
 		latestDropTier = 5;
+		Statistics.mysticalRewardObtained = true;
 		return reward;
 	}
 
@@ -452,8 +477,12 @@ public class RingOfWealth extends Ring {
 			rarity = 4;
 		}
 		if (rarity == 6){
-			latestDropTier = 6;
-			return new ScrollOfDivineBranch();
+			if (Statistics.divineRewardObtained || (Dungeon.hero != null && Dungeon.hero.divineTalentClass != null)) rarity = 4;
+			else {
+				latestDropTier = 6;
+				Statistics.divineRewardObtained = true;
+				return new ScrollOfDivineBranch();
+			}
 		}
 
 		Item result;
