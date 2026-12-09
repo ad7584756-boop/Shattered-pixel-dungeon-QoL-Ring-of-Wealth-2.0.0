@@ -433,8 +433,8 @@ public class WndUpgrade extends Window {
 		float buttonTop = bottom + 2*GAP;
 		if (upgrader instanceof ScrollOfUpgrade){
 			int available = upgrader.quantity();
-			Item moreUpgradeItem = Dungeon.hero.belongings.getItem(upgrader.getClass());
-			if (moreUpgradeItem != null && moreUpgradeItem != upgrader) available += moreUpgradeItem.quantity();
+			Item quickUpgradeItem = Dungeon.hero.belongings.getItem(upgrader.getClass());
+			if (quickUpgradeItem != null && quickUpgradeItem != upgrader) available += quickUpgradeItem.quantity();
 			quickUpgradeButtons = new RedButton[6];
 			String[] labels = new String[]{"×10", "×100", "×1000", "×10000", "×100000", "×All"};
 			quickUpgradeAmounts = new int[]{10, 100, 1000, 10000, 100000, -1};
