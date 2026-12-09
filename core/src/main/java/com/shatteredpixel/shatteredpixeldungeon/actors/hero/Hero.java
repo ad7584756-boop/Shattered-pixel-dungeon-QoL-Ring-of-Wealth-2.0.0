@@ -588,7 +588,7 @@ public class Hero extends Char {
 
 	public int divineBonusTalentPoints(int tier){
 		if (divineTalentClass == null || lvl < (Talent.tierLevelThresholds[tier] - 1)
-				|| (tier == 3 && divineTalentSubClass == HeroSubClass.NONE)
+				|| (tier >= 3 && (divineTalentSubClass == null || divineTalentSubClass == HeroSubClass.NONE))
 				|| (tier == 4 && divineTalentArmorAbility == null)) return 0;
 		if (buff(PotionOfDivineInspiration.DivineInspirationTracker.class) != null
 				&& buff(PotionOfDivineInspiration.DivineInspirationTracker.class).isBoosted(tier)) return 2;
