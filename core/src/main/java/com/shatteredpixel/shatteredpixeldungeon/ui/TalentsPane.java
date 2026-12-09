@@ -268,7 +268,7 @@ public class TalentsPane extends ScrollPane {
 									if (index == 0 || index == 1){
 										while ((divineBranch ? Dungeon.hero.divineTalentPointsAvailable(tier) : Dungeon.hero.talentPointsAvailable(tier)) > 0){
 											TalentButton button = Random.element(buttons);
-											if (Dungeon.hero.pointsInTalent(button.talent, divineBranch) < button.talent.maxPoints()){
+											if (Dungeon.hero.pointsInTalent(button.talent) < button.talent.maxPoints()){
 												button.upgradeTalent();
 												if (index == 1){
 													break;
