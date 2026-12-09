@@ -162,6 +162,11 @@ public abstract class Mob extends Char {
 			if (Challenges.isOverkillMode()
 					&& alignment == Alignment.ENEMY && !properties().contains(Property.BOSS)){
 				float multiplier = Challenges.overkillMonsterMultiplier();
+				if (Challenges.isAbsoluteNightmareMode()){
+					multiplier *= Challenges.absoluteNightmareMultiplier();
+					properties.add(Property.DEMONIC);
+					defenseSkill = Math.max(1, Math.round(defenseSkill * Challenges.absoluteNightmareMultiplier()));
+				}
 				HT = Math.max(1, Math.round(HT * multiplier));
 				HP = Math.max(1, Math.round(HP * multiplier));
 			}
@@ -1001,6 +1006,15 @@ public abstract class Mob extends Char {
 	
 	public boolean isTargeting( Char ch){
 		return enemy == ch;
+	}
+
+	@Override
+	public int attackProc(Char enemy, int damage){
+		damage = super.attackProc(enemy, damage);
+		if (Challenges.isAbsoluteNightmareMode() && alignment == Alignment.ENEMY && !properties().contains(Property.BOSS)){
+			damage = Math.max(1, Math.round(damage * Challenges.absoluteNightmareMultiplier()));
+		}
+		return damage;
 	}
 
 	@Override
