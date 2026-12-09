@@ -80,7 +80,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: shattered-pixel-dungeon-qol-1.0.6-debug-apk
+          name: inferno-expansion-update-2.0.0-debug-apk
           path: android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
