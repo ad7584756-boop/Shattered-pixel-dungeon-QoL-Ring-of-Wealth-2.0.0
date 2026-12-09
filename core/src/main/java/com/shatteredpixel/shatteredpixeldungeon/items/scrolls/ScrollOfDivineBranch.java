@@ -68,7 +68,7 @@ public class ScrollOfDivineBranch extends Scroll {
         HeroSubClass[] subclasses = hero.divineTalentClass.subClasses();
         String[] names = new String[subclasses.length];
         for (int i = 0; i < subclasses.length; i++) names[i] = subclasses[i].title();
-        GameScene.show(new WndOptions(new HeroIcon(hero.divineTalentClass),
+        GameScene.show(new WndOptions(new HeroIcon(HeroSubClass.NONE),
                 Messages.get(ScrollOfDivineBranch.class, "divine_subclass_title"),
                 Messages.get(ScrollOfDivineBranch.class, "divine_subclass_desc"), names){
             @Override
@@ -95,7 +95,7 @@ public class ScrollOfDivineBranch extends Scroll {
         ArmorAbility[] abilities = hero.divineTalentClass.armorAbilities();
         String[] names = new String[abilities.length];
         for (int i = 0; i < abilities.length; i++) names[i] = abilities[i].shortDesc();
-        GameScene.show(new WndOptions(new HeroIcon(hero.divineTalentClass),
+        GameScene.show(new WndOptions(new HeroIcon(HeroSubClass.NONE),
                 Messages.get(ScrollOfDivineBranch.class, "divine_ability_title"),
                 Messages.get(ScrollOfDivineBranch.class, "divine_ability_desc"), names){
             @Override
