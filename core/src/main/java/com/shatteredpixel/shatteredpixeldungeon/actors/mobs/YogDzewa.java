@@ -40,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -73,6 +74,13 @@ public class YogDzewa extends Mob {
 		spriteClass = YogSprite.class;
 
 		HP = HT = Challenges.isOverkillMode() ? 100000000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200000 : 1000);
+		if (Challenges.isAbsoluteNightmareMode()){
+			KindOfWeapon weapon = Dungeon.hero == null ? null : Dungeon.hero.belongings.attackingWeapon();
+			long maxHit = weapon == null ? 0L : Math.max(0, weapon.max());
+			long targetHP = Math.max(10_000_000_000L, maxHit * 100L);
+			absoluteHpScale = (int)Math.max(1L, (targetHP + Integer.MAX_VALUE - 1L) / Integer.MAX_VALUE);
+			HT = HP = (int)Math.min(Integer.MAX_VALUE, (targetHP + absoluteHpScale - 1L) / absoluteHpScale);
+		}
 
 		EXP = 50;
 
@@ -88,6 +96,10 @@ public class YogDzewa extends Mob {
 	}
 
 	private int phase = 0;
+
+	// HP is stored in the engine's int range; this factor maps compressed HP to the
+	// requested long-range Absolute Nightmare health pool.
+	private int absoluteHpScale = 1;
 
 	private float abilityCooldown;
 	private static final int MIN_ABILITY_CD = 10;
@@ -430,13 +442,16 @@ public class YogDzewa extends Mob {
 	@Override
 	public void damage( int dmg, Object src ) {
 
+		if (Challenges.isAbsoluteNightmareMode() && dmg > 0){
+			dmg = Math.max(1, Math.round(dmg / (float)absoluteHpScale));
+		}
 		int preHP = HP;
 		super.damage( dmg, src );
 
 		if (phase == 0 || findFist() != null) return;
 
 		if (phase < 4) {
-			HP = Math.max(HP, HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300) * phase);
+			HP = Math.max(HP, HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? ((int)(HT * 3L / 10L)) : 300) * phase);
 		} else if (phase == 4) {
 			HP = Math.max(HP, 100);
 		}
@@ -663,6 +678,7 @@ public class YogDzewa extends Mob {
 	}
 
 	private static final String PHASE = "phase";
+	private static final String ABSOLUTE_HP_SCALE = "absolute_hp_scale";
 
 	private static final String ABILITY_CD = "ability_cd";
 	private static final String SUMMON_CD = "summon_cd";
@@ -677,6 +693,7 @@ public class YogDzewa extends Mob {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(PHASE, phase);
+		bundle.put(ABSOLUTE_HP_SCALE, absoluteHpScale);
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
@@ -696,6 +713,7 @@ public class YogDzewa extends Mob {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		phase = bundle.getInt(PHASE);
+		absoluteHpScale = Math.max(1, bundle.getInt(ABSOLUTE_HP_SCALE));
 		if (phase != 0) {
 			BossHealthBar.assignBoss(this);
 			if (phase == 5) BossHealthBar.bleed(true);
