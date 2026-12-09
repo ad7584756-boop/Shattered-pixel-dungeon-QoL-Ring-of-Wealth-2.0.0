@@ -84,7 +84,7 @@ public class DM300 extends Mob {
 	{
 		spriteClass = DM300Sprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 25000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 400 : 300);
+		HP = HT = Challenges.isOverkillMode() ? 25000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 400 : 300);
 		EXP = 30;
 		defenseSkill = 15;
 
@@ -95,7 +95,7 @@ public class DM300 extends Mob {
 
 	@Override
 	public int damageRoll() {
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) return 2500;
+		if (Challenges.isOverkillMode()) return 2500;
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) return 40;
 		return Random.NormalIntRange( 15, 25 );
 	}
@@ -376,7 +376,7 @@ public class DM300 extends Mob {
 	}
 
 	private Blob seedGas(int cell, int amount) {
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+		if (Challenges.isOverkillMode()) {
 			return Blob.seed(cell, amount, CorrosiveGas.class);
 		}
 		return Blob.seed(cell, amount, ToxicGas.class);
@@ -506,7 +506,7 @@ public class DM300 extends Mob {
 		}
 
 		int threshold;
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
+		if (Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
 			threshold = HT / 5 * (4 - pylonsActivated);
 		} else {
 			threshold = HT / 3 * (2 - pylonsActivated);
@@ -520,7 +520,7 @@ public class DM300 extends Mob {
 	}
 
 	public int totalPylonsToActivate(){
-		return (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? 4 : 2;
+		return (Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? 4 : 2;
 	}
 
 	@Override
