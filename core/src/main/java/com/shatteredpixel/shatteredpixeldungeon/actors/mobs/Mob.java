@@ -152,6 +152,8 @@ public abstract class Mob extends Char {
 	protected static final float TIME_TO_WAKE_UP = 1f;
 
 	protected boolean firstAdded = true;
+	private int absoluteNightmareTrait = -1;
+	private boolean applyingNightmareLinkDamage = false;
 	protected void onAdd(){
 		if (firstAdded) {
 			//modify health for ascension challenge if applicable, only on first add
@@ -166,6 +168,8 @@ public abstract class Mob extends Char {
 					multiplier *= Challenges.absoluteNightmareMultiplier();
 					properties.add(Property.DEMONIC);
 					defenseSkill = Math.max(1, Math.round(defenseSkill * Challenges.absoluteNightmareMultiplier()));
+					absoluteNightmareTrait = Random.Int(5);
+					if (state == SLEEPING) state = WANDERING;
 				}
 				HT = Math.max(1, Math.round(HT * multiplier));
 				HP = Math.max(1, Math.round(HP * multiplier));
@@ -189,6 +193,7 @@ public abstract class Mob extends Char {
 	private static final String WANDER_POS_IDX = "wander_pos_idx";
 
 	private static final String SACRIFICE_CARGO = "sacrifice_cargo";
+	private static final String ABSOLUTE_NIGHTMARE_TRAIT = "absolute_nightmare_trait";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -230,6 +235,7 @@ public abstract class Mob extends Char {
 		if (sacrificeCargo != null && !sacrificeCargo.isEmpty()){
 			bundle.put( SACRIFICE_CARGO, sacrificeCargo );
 		}
+		bundle.put(ABSOLUTE_NIGHTMARE_TRAIT, absoluteNightmareTrait);
 	}
 	
 	@Override
@@ -280,6 +286,7 @@ public abstract class Mob extends Char {
 		}
 
 		timeSeenAt = bundle.getFloat( SWARM_TIME );
+		absoluteNightmareTrait = bundle.contains(ABSOLUTE_NIGHTMARE_TRAIT) ? bundle.getInt(ABSOLUTE_NIGHTMARE_TRAIT) : -1;
 
 		//no need to actually save this, must be false
 		firstAdded = false;
@@ -297,6 +304,9 @@ public abstract class Mob extends Char {
 	@Override
 	protected boolean act() {
 		
+		if (Challenges.isAbsoluteNightmareMode() && absoluteNightmareTrait == 0 && HP > 0 && HP < HT){
+			HP = Math.min(HT, HP + Math.max(1, HT / 100));
+		}
 		super.act();
 		
 		boolean justAlerted = alerted;
@@ -973,6 +983,7 @@ public abstract class Mob extends Char {
 	@Override
 	public float speed() {
 		float speed = super.speed() * AscensionChallenge.enemySpeedModifier(this);
+		if (Challenges.isAbsoluteNightmareMode() && absoluteNightmareTrait == 3) speed *= 1.5f;
 		if (Challenges.isAbsoluteNightmareMode() && alignment == Alignment.ENEMY){
 			for (Char ch : Actor.chars()){
 				if (ch instanceof YogDzewa && ((YogDzewa)ch).isAbsoluteFinalPhase()) return speed * 2f;
@@ -1019,12 +1030,37 @@ public abstract class Mob extends Char {
 		damage = super.attackProc(enemy, damage);
 		if (Challenges.isAbsoluteNightmareMode() && alignment == Alignment.ENEMY && !properties().contains(Property.BOSS)){
 			damage = Math.max(1, Math.round(damage * Challenges.absoluteNightmareMultiplier()));
+			if (absoluteNightmareTrait == 2) damage = Math.max(1, Math.round(damage * 1.5f));
 		}
 		return damage;
 	}
 
 	@Override
 	public void damage( int dmg, Object src ) {
+
+		if (Challenges.isAbsoluteNightmareMode() && alignment == Alignment.ENEMY && !properties().contains(Property.BOSS) && dmg > 0){
+			if (absoluteNightmareTrait == 1) dmg = Math.max(1, Math.round(dmg * 0.75f));
+			if (absoluteNightmareTrait == 4 && !applyingNightmareLinkDamage && Dungeon.level != null && dmg > 1){
+				Mob linked = null;
+				int nearest = 4;
+				for (Mob other : Dungeon.level.mobs){
+					if (other != this && other.isAlive() && other.alignment == alignment && !other.properties().contains(Property.BOSS)){
+						int distance = Dungeon.level.distance(pos, other.pos);
+						if (distance > 0 && distance <= 3 && distance < nearest){
+							nearest = distance;
+							linked = other;
+						}
+					}
+				}
+				if (linked != null){
+					int sharedDamage = Math.max(1, dmg / 4);
+					linked.applyingNightmareLinkDamage = true;
+					linked.damage(sharedDamage, this);
+					linked.applyingNightmareLinkDamage = false;
+					dmg -= sharedDamage;
+				}
+			}
+		}
 
 		if (!isInvulnerable(src.getClass())) {
 			if (state == SLEEPING) {
