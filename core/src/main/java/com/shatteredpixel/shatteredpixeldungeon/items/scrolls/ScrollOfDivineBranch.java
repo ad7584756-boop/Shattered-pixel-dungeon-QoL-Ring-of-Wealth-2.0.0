@@ -52,7 +52,7 @@ public class ScrollOfDivineBranch extends Scroll {
                 curUser.divineTalents = new ArrayList<>();
                 Talent.initClassTalents(selected, curUser.divineTalents);
                 if (curUser.subClass != null && curUser.subClass != HeroSubClass.NONE){
-                    chooseDivineSubclass(selected);
+                    chooseDivineSubclass(curUser, () -> finishChoice(selected));
                 } else {
                     finishChoice(selected);
                 }
@@ -60,44 +60,51 @@ public class ScrollOfDivineBranch extends Scroll {
         });
     }
 
-    private void chooseDivineSubclass(HeroClass selected){
-        HeroSubClass[] subclasses = selected.subClasses();
+    public static void chooseDivineSubclass(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero, Runnable onComplete){
+        if (hero == null || hero.divineTalentClass == null || hero.divineTalentSubClass != HeroSubClass.NONE){
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+        HeroSubClass[] subclasses = hero.divineTalentClass.subClasses();
         String[] names = new String[subclasses.length];
         for (int i = 0; i < subclasses.length; i++) names[i] = subclasses[i].title();
-        GameScene.show(new WndOptions(new HeroIcon(selected),
-                Messages.get(this, "divine_subclass_title"),
-                Messages.get(this, "divine_subclass_desc"), names){
+        GameScene.show(new WndOptions(new HeroIcon(hero.divineTalentClass),
+                Messages.get(ScrollOfDivineBranch.class, "divine_subclass_title"),
+                Messages.get(ScrollOfDivineBranch.class, "divine_subclass_desc"), names){
             @Override
             protected void onSelect(int index){
-                if (index < 0 || index >= subclasses.length){
-                    finishChoice(selected);
-                    return;
+                if (index >= 0 && index < subclasses.length){
+                    hero.divineTalentSubClass = subclasses[index];
+                    Talent.initSubclassTalents(subclasses[index], hero.divineTalents);
+                    if (hero.armorAbility != null && hero.divineTalentArmorAbility == null){
+                        chooseDivineAbility(hero, onComplete);
+                        return;
+                    }
                 }
-                curUser.divineTalentSubClass = subclasses[index];
-                Talent.initSubclassTalents(subclasses[index], curUser.divineTalents);
-                if (curUser.armorAbility != null){
-                    chooseDivineAbility(selected);
-                } else {
-                    finishChoice(selected);
-                }
+                if (onComplete != null) onComplete.run();
             }
         });
     }
 
-    private void chooseDivineAbility(HeroClass selected){
-        ArmorAbility[] abilities = selected.armorAbilities();
+    public static void chooseDivineAbility(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero, Runnable onComplete){
+        if (hero == null || hero.divineTalentClass == null || hero.divineTalentSubClass == HeroSubClass.NONE
+                || hero.divineTalentArmorAbility != null){
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+        ArmorAbility[] abilities = hero.divineTalentClass.armorAbilities();
         String[] names = new String[abilities.length];
         for (int i = 0; i < abilities.length; i++) names[i] = abilities[i].shortDesc();
-        GameScene.show(new WndOptions(new HeroIcon(selected),
-                Messages.get(this, "divine_ability_title"),
-                Messages.get(this, "divine_ability_desc"), names){
+        GameScene.show(new WndOptions(new HeroIcon(hero.divineTalentClass),
+                Messages.get(ScrollOfDivineBranch.class, "divine_ability_title"),
+                Messages.get(ScrollOfDivineBranch.class, "divine_ability_desc"), names){
             @Override
             protected void onSelect(int index){
                 if (index >= 0 && index < abilities.length){
-                    curUser.divineTalentArmorAbility = abilities[index];
-                    Talent.initArmorTalents(abilities[index], curUser.divineTalents);
+                    hero.divineTalentArmorAbility = abilities[index];
+                    Talent.initArmorTalents(abilities[index], hero.divineTalents);
                 }
-                finishChoice(selected);
+                if (onComplete != null) onComplete.run();
             }
         });
     }
