@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
@@ -100,6 +101,7 @@ public class YogDzewa extends Mob {
 	// HP is stored in the engine's int range; this factor maps compressed HP to the
 	// requested long-range Absolute Nightmare health pool.
 	private int absoluteHpScale = 1;
+	private int absoluteBeamCharge = 0;
 
 	private float abilityCooldown;
 	private static final int MIN_ABILITY_CD = 10;
@@ -237,7 +239,10 @@ public class YogDzewa extends Mob {
 					}
 
 					if (hit( this, ch, true )) {
-						if (Challenges.isOverkillMode()) {
+						if (Challenges.isAbsoluteNightmareMode() && phase >= 5 && ch == Dungeon.hero){
+							ch.damage(Math.max(1, Math.round(ch.HP * 0.70f)), new Eye.DeathGaze());
+							Buff.prolong(ch, Vulnerable.class, 20f);
+						} else if (Challenges.isOverkillMode()) {
 							ch.damage(10000, new Eye.DeathGaze());
 						} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 							ch.damage(1000, new Eye.DeathGaze());
@@ -260,9 +265,36 @@ public class YogDzewa extends Mob {
 				targetedCells.clear();
 			}
 
-			if (abilityCooldown <= 0){
+			if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+				// The final antimatter attack has a deliberate ten-turn warning window.
+				if (targetedCells.isEmpty()){
+					if (abilityCooldown <= 0 && absoluteBeamCharge <= 0){
+						absoluteBeamCharge = 10;
+						abilityCooldown = 10;
+						GLog.w(Messages.get(this, "antimatter_charge"));
+					}
+					if (absoluteBeamCharge > 0){
+						absoluteBeamCharge--;
+						if (absoluteBeamCharge == 0){
+							for (int i = 0; i < 2; i++){
+								int targetPos = Dungeon.hero.pos;
+							if (i != 0){
+								do {
+									targetPos = Dungeon.hero.pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+								} while (Dungeon.level.trueDistance(pos, Dungeon.hero.pos) > Dungeon.level.trueDistance(pos, targetPos));
+							}
+								targetedCells.add(targetPos);
+								Ballistica b = new Ballistica(pos, targetPos, Ballistica.WONT_STOP);
+								for (int p : b.path) GameScene.targetedCell(p, TICK);
+							}
+							Dungeon.hero.interrupt();
+						}
+					}
+				}
+				spend(TICK);
+			} else if (abilityCooldown <= 0){
 
-				int beams = Challenges.isAbsoluteNightmareMode() ? (phase >= 5 ? 2 : 1) : 1 + (HT - HP)/400;
+				int beams = 1 + (HT - HP)/400;
 				HashSet<Integer> affectedCells = new HashSet<>();
 				for (int i = 0; i < beams; i++){
 
@@ -278,7 +310,6 @@ public class YogDzewa extends Mob {
 					affectedCells.addAll(b.path);
 				}
 
-				//remove one beam if multiple shots would cause every cell next to the hero to be targeted
 				boolean allAdjTargeted = true;
 				for (int i : PathFinder.NEIGHBOURS9){
 					if (!affectedCells.contains(Dungeon.hero.pos + i) && Dungeon.level.passable[Dungeon.hero.pos + i]){
@@ -286,13 +317,9 @@ public class YogDzewa extends Mob {
 						break;
 					}
 				}
-				if (allAdjTargeted){
-					targetedCells.remove(targetedCells.size()-1);
-				}
+				if (allAdjTargeted) targetedCells.remove(targetedCells.size()-1);
 
-				//don't want to overly punish players with slow move or attack speed
 				float delay = GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK);
-
 				for (int i : targetedCells){
 					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
 					for (int p : b.path){
@@ -303,7 +330,6 @@ public class YogDzewa extends Mob {
 
 				spend( delay );
 				Dungeon.hero.interrupt();
-
 				abilityCooldown += Random.NormalFloat(MIN_ABILITY_CD, MAX_ABILITY_CD);
 				abilityCooldown -= (phase - 1);
 
@@ -679,6 +705,7 @@ public class YogDzewa extends Mob {
 
 	private static final String PHASE = "phase";
 	private static final String ABSOLUTE_HP_SCALE = "absolute_hp_scale";
+	private static final String ABSOLUTE_BEAM_CHARGE = "absolute_beam_charge";
 
 	private static final String ABILITY_CD = "ability_cd";
 	private static final String SUMMON_CD = "summon_cd";
@@ -694,6 +721,7 @@ public class YogDzewa extends Mob {
 		super.storeInBundle(bundle);
 		bundle.put(PHASE, phase);
 		bundle.put(ABSOLUTE_HP_SCALE, absoluteHpScale);
+		bundle.put(ABSOLUTE_BEAM_CHARGE, absoluteBeamCharge);
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
@@ -714,6 +742,7 @@ public class YogDzewa extends Mob {
 		super.restoreFromBundle(bundle);
 		phase = bundle.getInt(PHASE);
 		absoluteHpScale = Math.max(1, bundle.getInt(ABSOLUTE_HP_SCALE));
+		absoluteBeamCharge = Math.max(0, bundle.getInt(ABSOLUTE_BEAM_CHARGE));
 		if (phase != 0) {
 			BossHealthBar.assignBoss(this);
 			if (phase == 5) BossHealthBar.bleed(true);
