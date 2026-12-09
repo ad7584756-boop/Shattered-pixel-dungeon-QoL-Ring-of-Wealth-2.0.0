@@ -127,9 +127,12 @@ public class KingsCrown extends Item {
 		hero.clearTalentAutoSpendHistory( 4 );
 		hero.armorAbility = ability;
 		Talent.initArmorTalents(hero);
-		if (hero.divineTalentClass != null && hero.divineTalentSubClass != HeroSubClass.NONE
-				&& hero.divineTalentArmorAbility == null){
-			ScrollOfDivineBranch.chooseDivineAbility(hero, null);
+		if (hero.divineTalentClass != null){
+			if (hero.divineTalentSubClass == HeroSubClass.NONE && hero.subClass != HeroSubClass.NONE){
+				ScrollOfDivineBranch.chooseDivineSubclass(hero, null);
+			} else if (hero.divineTalentSubClass != HeroSubClass.NONE && hero.divineTalentArmorAbility == null){
+				ScrollOfDivineBranch.chooseDivineAbility(hero, null);
+			}
 		}
 		TalentAutoPlan.tryApply( hero );
 		Chimera.grantSignature( hero, Chimera.classOf( ability ) );
