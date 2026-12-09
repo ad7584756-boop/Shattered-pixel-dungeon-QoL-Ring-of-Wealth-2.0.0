@@ -73,6 +73,16 @@ public class Challenges {
 		return Dungeon.isChallenged(ABSOLUTE_NIGHTMARE_MODE);
 	}
 
+	/** Additional Absolute Nightmare multiplier layered on top of Overkill by dungeon region. */
+	public static float absoluteNightmareMultiplier(){
+		int depth = Math.max(1, Math.min(25, Math.abs(Dungeon.depth)));
+		if (depth <= 5) return 2f;
+		if (depth <= 10) return 3f;
+		if (depth <= 15) return 5f;
+		if (depth <= 20) return 10f;
+		return 20f;
+	}
+
 	/** Floor-based monster multiplier used by Overkill Doom and Absolute Nightmare. */
 	public static float overkillMonsterMultiplier(){
 		int depth = Math.max(1, Math.min(25, Math.abs(Dungeon.depth)));
