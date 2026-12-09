@@ -262,7 +262,7 @@ public class YogDzewa extends Mob {
 
 			if (abilityCooldown <= 0){
 
-				int beams = 1 + (HT - HP)/400;
+				int beams = Challenges.isAbsoluteNightmareMode() ? (phase >= 5 ? 2 : 1) : 1 + (HT - HP)/400;
 				HashSet<Integer> affectedCells = new HashSet<>();
 				for (int i = 0; i < beams; i++){
 
@@ -312,7 +312,7 @@ public class YogDzewa extends Mob {
 			}
 
 			while (summonCooldown <= 0){
-				int burstCount = Challenges.isOverkillMode() ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1);
+				int burstCount = Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 4 : (Challenges.isOverkillMode() ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1));
 				boolean failedToSpawn = false;
 				for (int burst = 0; burst < burstCount; burst++){
 					Class<?extends Mob> cls = regularSummons.remove(0);
@@ -364,7 +364,7 @@ public class YogDzewa extends Mob {
 					}
 				}
 				if (failedToSpawn) break;
-				summonCooldown += Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
+				summonCooldown += Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 1f : Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
 				summonCooldown -= (phase - 1);
 				if (findFist() != null){
 					summonCooldown += MIN_SUMMON_CD - (phase - 1);
@@ -373,7 +373,7 @@ public class YogDzewa extends Mob {
 
 		}
 
-		if (summonCooldown > 0) summonCooldown -= Challenges.isOverkillMode() ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f);
+		if (summonCooldown > 0) summonCooldown -= Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 1f : (Challenges.isOverkillMode() ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f));
 		if (abilityCooldown > 0) abilityCooldown--;
 
 		// Overkill enters its accelerated final intensity at 10% HP (10 million of 100 million).
@@ -408,7 +408,7 @@ public class YogDzewa extends Mob {
 		//but the very last fist to die does trigger the final phase
 		if (phase == 4 && findFist() == null){
 			yell(Messages.get(this, "hope"));
-			summonCooldown = -15; //summon a burst of minions!
+			summonCooldown = Challenges.isAbsoluteNightmareMode() ? -1f : -15; //summon a burst of minions!
 			phase = 5;
 			if (Challenges.isOverkillMode()) spawnOverkillFists(8);
 			else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) spawnOverkillFists(6);
@@ -462,7 +462,7 @@ public class YogDzewa extends Mob {
 			summonCooldown -= dmgTaken / 10f;
 		}
 
-		if (phase < 4 && HP <= HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300)*phase){
+		if (phase < 4 && HP <= HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? ((int)(HT * 3L / 10L)) : 300)*phase){
 
 			phase++;
 
