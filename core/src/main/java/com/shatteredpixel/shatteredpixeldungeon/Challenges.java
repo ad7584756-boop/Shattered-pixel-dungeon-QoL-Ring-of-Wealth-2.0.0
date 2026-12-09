@@ -39,11 +39,12 @@ public class Challenges {
 	public static final int STRONGER_BOSSES 	= 256;
 	public static final int OVERKILL_DOOM_MODE = 512;
 	public static final int LEGACY_GODS_CHOSEN_ONE = 1024;
+	public static final int ABSOLUTE_NIGHTMARE_MODE = 2048;
 	// God's Chosen One is the ascent medal for Overkill, not a separate challenge.
 	public static final int GODS_CHOSEN_ONE = OVERKILL_DOOM_MODE;
 
-	public static final int MAX_VALUE           = 2047;
-	public static final int MAX_CHALS           = 10;
+	public static final int MAX_VALUE           = 4095;
+	public static final int MAX_CHALS           = 11;
 
 	public static final String[] NAME_IDS = {
 			"champion_enemies",
@@ -55,14 +56,24 @@ public class Challenges {
 			"swarm_intelligence",
 			"darkness",
 			"no_scrolls",
-		"overkill_doom_mode"
+		"overkill_doom_mode",
+			"absolute_nightmare_mode"
 	};
 
 	public static final int[] MASKS = {
-			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, OVERKILL_DOOM_MODE
+			CHAMPION_ENEMIES, STRONGER_BOSSES, NO_FOOD, NO_ARMOR, NO_HEALING, NO_HERBALISM, SWARM_INTELLIGENCE, DARKNESS, NO_SCROLLS, OVERKILL_DOOM_MODE, ABSOLUTE_NIGHTMARE_MODE
 	};
 
-	/** Floor-based monster multiplier used only by Overkill Doom Mode. */
+	/** Absolute Nightmare inherits every Overkill Doom modifier. */
+	public static boolean isOverkillMode(){
+		return Dungeon.isChallenged(OVERKILL_DOOM_MODE) || Dungeon.isChallenged(ABSOLUTE_NIGHTMARE_MODE);
+	}
+
+	public static boolean isAbsoluteNightmareMode(){
+		return Dungeon.isChallenged(ABSOLUTE_NIGHTMARE_MODE);
+	}
+
+	/** Floor-based monster multiplier used by Overkill Doom and Absolute Nightmare. */
 	public static float overkillMonsterMultiplier(){
 		int depth = Math.max(1, Math.min(25, Math.abs(Dungeon.depth)));
 		if (depth <= 5) return 5f;
