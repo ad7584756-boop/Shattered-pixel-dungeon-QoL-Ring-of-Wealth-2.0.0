@@ -89,7 +89,7 @@ public class Tengu extends Mob {
 	{
 		spriteClass = TenguSprite.class;
 		
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 3500 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 350 : 200);
+		HP = HT = Challenges.isOverkillMode() ? 3500 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 350 : 200);
 		EXP = 20;
 		defenseSkill = 15;
 		
@@ -102,12 +102,12 @@ public class Tengu extends Mob {
 	
 	@Override
 	public float speed() {
-		return super.speed() * (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 2f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f));
+		return super.speed() * (Challenges.isOverkillMode() ? 2f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.25f : 1f));
 	}
 
 	@Override
 	public int damageRoll() {
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) return 350;
+		if (Challenges.isOverkillMode()) return 350;
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) return 35;
 		return Random.NormalIntRange( 6, 12 );
 	}
