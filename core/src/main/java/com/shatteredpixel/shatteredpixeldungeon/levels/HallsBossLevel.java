@@ -79,7 +79,7 @@ public class HallsBossLevel extends Level {
 	@Override
 	public void playLevelMusic() {
 		if (locked && BossHealthBar.isAssigned()){
-			if (Dungeon.isChallenged(com.shatteredpixel.shatteredpixeldungeon.Challenges.OVERKILL_DOOM_MODE)){
+			if (com.shatteredpixel.shatteredpixeldungeon.Challenges.isOverkillMode()){
 				Music.INSTANCE.play(Assets.Music.HALLS_OVERKILL_BOSS, true);
 			} else if (BossHealthBar.isBleeding()){
 				Music.INSTANCE.play(Assets.Music.HALLS_BOSS_FINALE, true);

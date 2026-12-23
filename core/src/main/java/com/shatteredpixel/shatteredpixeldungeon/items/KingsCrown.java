@@ -25,11 +25,13 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Chimera;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.utils.TalentAutoPlan;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfDivineBranch;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -125,6 +127,13 @@ public class KingsCrown extends Item {
 		hero.clearTalentAutoSpendHistory( 4 );
 		hero.armorAbility = ability;
 		Talent.initArmorTalents(hero);
+		if (hero.divineTalentClass != null){
+			if (hero.divineTalentSubClass == HeroSubClass.NONE && hero.subClass != HeroSubClass.NONE){
+				ScrollOfDivineBranch.chooseDivineSubclass(hero, null);
+			} else if (hero.divineTalentSubClass != HeroSubClass.NONE && hero.divineTalentArmorAbility == null){
+				ScrollOfDivineBranch.chooseDivineAbility(hero, null);
+			}
+		}
 		TalentAutoPlan.tryApply( hero );
 		Chimera.grantSignature( hero, Chimera.classOf( ability ) );
 

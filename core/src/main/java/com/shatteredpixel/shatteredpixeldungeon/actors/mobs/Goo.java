@@ -53,7 +53,7 @@ import com.watabou.utils.Random;
 public class Goo extends Mob {
 
 	{
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 1500 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 150 : 100);
+		HP = HT = Challenges.isOverkillMode() ? 1500 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 150 : 100);
 		EXP = 10;
 		defenseSkill = 8;
 		spriteClass = GooSprite.class;
@@ -68,12 +68,12 @@ public class Goo extends Mob {
 
 	@Override
 	public float speed() {
-		return super.speed() * (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 2f : 1f);
+		return super.speed() * (Challenges.isOverkillMode() ? 2f : 1f);
 	}
 
 	@Override
 	public int damageRoll() {
-		int damage = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 150
+		int damage = Challenges.isOverkillMode() ? 150
 				: (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 15
 				: Random.NormalIntRange(1, (HP*2 <= HT) ? 12 : 8));
 		if (pumpedUp > 0) {

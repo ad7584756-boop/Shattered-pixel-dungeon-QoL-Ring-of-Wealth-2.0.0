@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
@@ -40,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -69,10 +71,21 @@ import java.util.HashSet;
 
 public class YogDzewa extends Mob {
 
+	// HP is stored in the engine's int range; this factor maps compressed HP to the requested long-range pool.
+	private int absoluteHpScale = 1;
+	private int absoluteBeamCharge = 0;
+
 	{
 		spriteClass = YogSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 100000000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200000 : 1000);
+		HP = HT = Challenges.isOverkillMode() ? 100000000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 200000 : 1000);
+		if (Challenges.isAbsoluteNightmareMode()){
+			KindOfWeapon weapon = Dungeon.hero == null ? null : Dungeon.hero.belongings.attackingWeapon();
+			long maxHit = weapon == null ? 0L : Math.max(0, weapon.max());
+			long targetHP = Math.max(10_000_000_000L, maxHit * 100L);
+			absoluteHpScale = (int)Math.max(1L, (targetHP + Integer.MAX_VALUE - 1L) / Integer.MAX_VALUE);
+			HT = HP = (int)Math.min(Integer.MAX_VALUE, (targetHP + absoluteHpScale - 1L) / absoluteHpScale);
+		}
 
 		EXP = 50;
 
@@ -132,7 +145,7 @@ public class YogDzewa extends Mob {
 	private ArrayList<Class> regularSummons = new ArrayList<>();
 	{
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-			for (int i = 0; i < (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 18 : 6); i++){
+			for (int i = 0; i < (Challenges.isOverkillMode() ? 18 : 6); i++){
 				if (i >= 4){
 					regularSummons.add(YogRipper.class);
 				} else if (i >= Statistics.spawnersAlive){
@@ -142,7 +155,7 @@ public class YogDzewa extends Mob {
 				}
 			}
 		} else {
-			for (int i = 0; i < (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 12 : 4); i++){
+			for (int i = 0; i < (Challenges.isOverkillMode() ? 12 : 4); i++){
 				if (i >= Statistics.spawnersAlive){
 					regularSummons.add(Larva.class);
 				} else {
@@ -225,7 +238,10 @@ public class YogDzewa extends Mob {
 					}
 
 					if (hit( this, ch, true )) {
-						if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+						if (Challenges.isAbsoluteNightmareMode() && phase >= 5 && ch == Dungeon.hero){
+							ch.damage(Math.max(1, Math.round(ch.HP * 0.70f)), new Eye.DeathGaze());
+							Buff.prolong(ch, Vulnerable.class, 20f);
+						} else if (Challenges.isOverkillMode()) {
 							ch.damage(10000, new Eye.DeathGaze());
 						} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 							ch.damage(1000, new Eye.DeathGaze());
@@ -248,9 +264,36 @@ public class YogDzewa extends Mob {
 				targetedCells.clear();
 			}
 
-			if (abilityCooldown <= 0){
+			if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+				// The final antimatter attack has a deliberate ten-turn warning window.
+				if (targetedCells.isEmpty()){
+					if (abilityCooldown <= 0 && absoluteBeamCharge <= 0){
+						absoluteBeamCharge = 10;
+						abilityCooldown = 10;
+						GLog.w(Messages.get(this, "antimatter_charge"));
+					}
+					if (absoluteBeamCharge > 0){
+						absoluteBeamCharge--;
+						if (absoluteBeamCharge == 0){
+							for (int i = 0; i < 2; i++){
+								int targetPos = Dungeon.hero.pos;
+							if (i != 0){
+								do {
+									targetPos = Dungeon.hero.pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+								} while (Dungeon.level.trueDistance(pos, Dungeon.hero.pos) > Dungeon.level.trueDistance(pos, targetPos));
+							}
+								targetedCells.add(targetPos);
+								Ballistica b = new Ballistica(pos, targetPos, Ballistica.WONT_STOP);
+								for (int p : b.path) GameScene.targetedCell(p, TICK);
+							}
+							Dungeon.hero.interrupt();
+						}
+					}
+				}
+				spend(TICK);
+			} else if (abilityCooldown <= 0){
 
-				int beams = 1 + (HT - HP)/400;
+				int beams = Challenges.isAbsoluteNightmareMode() ? 1 : 1 + (HT - HP)/400;
 				HashSet<Integer> affectedCells = new HashSet<>();
 				for (int i = 0; i < beams; i++){
 
@@ -266,7 +309,6 @@ public class YogDzewa extends Mob {
 					affectedCells.addAll(b.path);
 				}
 
-				//remove one beam if multiple shots would cause every cell next to the hero to be targeted
 				boolean allAdjTargeted = true;
 				for (int i : PathFinder.NEIGHBOURS9){
 					if (!affectedCells.contains(Dungeon.hero.pos + i) && Dungeon.level.passable[Dungeon.hero.pos + i]){
@@ -274,13 +316,9 @@ public class YogDzewa extends Mob {
 						break;
 					}
 				}
-				if (allAdjTargeted){
-					targetedCells.remove(targetedCells.size()-1);
-				}
+				if (allAdjTargeted) targetedCells.remove(targetedCells.size()-1);
 
-				//don't want to overly punish players with slow move or attack speed
 				float delay = GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK);
-
 				for (int i : targetedCells){
 					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
 					for (int p : b.path){
@@ -291,7 +329,6 @@ public class YogDzewa extends Mob {
 
 				spend( delay );
 				Dungeon.hero.interrupt();
-
 				abilityCooldown += Random.NormalFloat(MIN_ABILITY_CD, MAX_ABILITY_CD);
 				abilityCooldown -= (phase - 1);
 
@@ -300,7 +337,7 @@ public class YogDzewa extends Mob {
 			}
 
 			while (summonCooldown <= 0){
-				int burstCount = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1);
+				int burstCount = Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 4 : (Challenges.isOverkillMode() ? 3 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 1));
 				boolean failedToSpawn = false;
 				for (int burst = 0; burst < burstCount; burst++){
 					Class<?extends Mob> cls = regularSummons.remove(0);
@@ -352,7 +389,7 @@ public class YogDzewa extends Mob {
 					}
 				}
 				if (failedToSpawn) break;
-				summonCooldown += Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
+				summonCooldown += Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 1f : Random.NormalFloat(MIN_SUMMON_CD, MAX_SUMMON_CD);
 				summonCooldown -= (phase - 1);
 				if (findFist() != null){
 					summonCooldown += MIN_SUMMON_CD - (phase - 1);
@@ -361,11 +398,11 @@ public class YogDzewa extends Mob {
 
 		}
 
-		if (summonCooldown > 0) summonCooldown -= Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f);
+		if (summonCooldown > 0) summonCooldown -= Challenges.isAbsoluteNightmareMode() && phase >= 5 ? 1f : (Challenges.isOverkillMode() ? 3f : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 1.5f : 1f));
 		if (abilityCooldown > 0) abilityCooldown--;
 
 		// Overkill enters its accelerated final intensity at 10% HP (10 million of 100 million).
-		boolean overkillFinalIntensity = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && HP <= HT / 10;
+		boolean overkillFinalIntensity = Challenges.isOverkillMode() && HP <= HT / 10;
 		if ((phase == 5 || overkillFinalIntensity) && abilityCooldown > 2){
 			abilityCooldown = 2;
 		}
@@ -379,7 +416,7 @@ public class YogDzewa extends Mob {
 	@Override
 	protected void onAdd(){
 		super.onAdd();
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && buff(ChampionEnemy.Growing.class) == null){
+		if (Challenges.isOverkillMode() && buff(ChampionEnemy.Growing.class) == null){
 			Buff.affect(this, ChampionEnemy.Growing.class);
 		}
 	}
@@ -396,12 +433,12 @@ public class YogDzewa extends Mob {
 		//but the very last fist to die does trigger the final phase
 		if (phase == 4 && findFist() == null){
 			yell(Messages.get(this, "hope"));
-			summonCooldown = -15; //summon a burst of minions!
+			summonCooldown = Challenges.isAbsoluteNightmareMode() ? 0f : -15; //summon a burst of minions!
 			phase = 5;
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) spawnOverkillFists(8);
+			if (Challenges.isOverkillMode()) spawnOverkillFists(8);
 			else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) spawnOverkillFists(6);
 			BossHealthBar.bleed(true);
-			if (!Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)){
+			if (!Challenges.isOverkillMode()){
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
@@ -430,13 +467,16 @@ public class YogDzewa extends Mob {
 	@Override
 	public void damage( int dmg, Object src ) {
 
+		if (Challenges.isAbsoluteNightmareMode() && dmg > 0){
+			dmg = Math.max(1, Math.round(dmg / (float)absoluteHpScale));
+		}
 		int preHP = HP;
 		super.damage( dmg, src );
 
 		if (phase == 0 || findFist() != null) return;
 
 		if (phase < 4) {
-			HP = Math.max(HP, HT - ((Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300) * phase);
+			HP = Math.max(HP, HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? ((int)(HT * 3L / 10L)) : 300) * phase);
 		} else if (phase == 4) {
 			HP = Math.max(HP, 100);
 		}
@@ -447,13 +487,13 @@ public class YogDzewa extends Mob {
 			summonCooldown -= dmgTaken / 10f;
 		}
 
-		if (phase < 4 && HP <= HT - ((Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? (HT * 3 / 10) : 300)*phase){
+		if (phase < 4 && HP <= HT - ((Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) ? ((int)(HT * 3L / 10L)) : 300)*phase){
 
 			phase++;
 
 			// In Overkill, switch to the finale soundtrack as soon as Yog reaches 10 million HP.
 			// This is one tenth of its 100 million base HP, matching the normal 100/1000 threshold.
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) && HP <= HT / 10 && phase == 3){
+			if (Challenges.isOverkillMode() && HP <= HT / 10 && phase == 3){
 				Game.runOnRenderThread(new Callback() {
 					@Override
 					public void call() {
@@ -471,7 +511,7 @@ public class YogDzewa extends Mob {
 			GLog.n(Messages.get(this, "darkness"));
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 
-			if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+			if (Challenges.isOverkillMode()) {
 				spawnOverkillFists(8);
 			} else if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 				spawnOverkillFists(4);
@@ -508,7 +548,7 @@ public class YogDzewa extends Mob {
 
 		int targetPos = Dungeon.level.exit() + Dungeon.level.width();
 
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
+		if (Challenges.isOverkillMode() || Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
 			// Multiple fists need distinct cells. Search outward around the arena exit
 			// instead of restricting summons to the same three positions.
 			int bestPos = -1;
@@ -543,9 +583,13 @@ public class YogDzewa extends Mob {
 		Dungeon.level.occupyCell(fist);
 	}
 
+	public boolean isAbsoluteFinalPhase(){ return Challenges.isAbsoluteNightmareMode() && phase == 5; }
+
 	public void updateVisibility( Level level ){
 		int viewDistance = 4;
-		if (phase > 1 && isAlive()){
+		if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+			viewDistance = 1;
+		} else if (phase > 1 && isAlive()){
 			viewDistance = Math.max(4 - (phase-1), 1);
 		}
 		if (Dungeon.isChallenged(Challenges.DARKNESS)) {
@@ -553,6 +597,11 @@ public class YogDzewa extends Mob {
 		}
 		level.viewDistance = viewDistance;
 		if (Dungeon.hero != null) {
+			if (Challenges.isAbsoluteNightmareMode() && phase >= 5){
+				Light light = Dungeon.hero.buff(Light.class);
+				if (light != null) light.detach();
+				Dungeon.hero.viewDistance = 1;
+			}
 			if (Dungeon.hero.buff(Light.class) == null) {
 				Dungeon.hero.viewDistance = level.viewDistance;
 			}
@@ -605,7 +654,7 @@ public class YogDzewa extends Mob {
 		updateVisibility(Dungeon.level);
 
 		GameScene.bossSlain();
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) Statistics.overkillYogKilled = true;
+		if (Challenges.isOverkillMode()) Statistics.overkillYogKilled = true;
 		StreamingEvents.bossSlainDepthPending = Dungeon.depth;
 
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && Statistics.spawnersAlive == 4){
@@ -639,7 +688,7 @@ public class YogDzewa extends Mob {
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
-					Music.INSTANCE.play(Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)
+					Music.INSTANCE.play(Challenges.isOverkillMode()
 							? Assets.Music.HALLS_OVERKILL_BOSS : Assets.Music.HALLS_BOSS, true);
 				}
 			});
@@ -663,6 +712,8 @@ public class YogDzewa extends Mob {
 	}
 
 	private static final String PHASE = "phase";
+	private static final String ABSOLUTE_HP_SCALE = "absolute_hp_scale";
+	private static final String ABSOLUTE_BEAM_CHARGE = "absolute_beam_charge";
 
 	private static final String ABILITY_CD = "ability_cd";
 	private static final String SUMMON_CD = "summon_cd";
@@ -677,6 +728,8 @@ public class YogDzewa extends Mob {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(PHASE, phase);
+		bundle.put(ABSOLUTE_HP_SCALE, absoluteHpScale);
+		bundle.put(ABSOLUTE_BEAM_CHARGE, absoluteBeamCharge);
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
@@ -696,6 +749,8 @@ public class YogDzewa extends Mob {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		phase = bundle.getInt(PHASE);
+		absoluteHpScale = Math.max(1, bundle.getInt(ABSOLUTE_HP_SCALE));
+		absoluteBeamCharge = Math.max(0, bundle.getInt(ABSOLUTE_BEAM_CHARGE));
 		if (phase != 0) {
 			BossHealthBar.assignBoss(this);
 			if (phase == 5) BossHealthBar.bleed(true);

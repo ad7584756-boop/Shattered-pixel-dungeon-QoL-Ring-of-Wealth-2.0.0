@@ -261,6 +261,16 @@ public enum Rankings {
 			Statistics.totalScore *= 5;
 		}
 
+		if (Challenges.isAbsoluteNightmareMode()){
+			long nightmareScore = (long)Statistics.totalScore * 10L;
+			Statistics.totalScore = (int)Math.min(100_000_000L, nightmareScore);
+			// A complete ascent with every challenge active is the 100-million-point perfect run.
+			if (Statistics.gameWon && Statistics.ascended
+					&& Challenges.activeChallenges() == Challenges.MAX_CHALS){
+				Statistics.totalScore = 100_000_000;
+			}
+		}
+
 		return Statistics.totalScore;
 	}
 

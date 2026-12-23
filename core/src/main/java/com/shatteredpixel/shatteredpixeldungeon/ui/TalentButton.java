@@ -360,7 +360,7 @@ public class TalentButton extends Button {
 
 	void syncFromHero() {
 		if (Dungeon.hero != null) {
-			pointsInTalent = Dungeon.hero.pointsInTalent( talent );
+			pointsInTalent = Dungeon.hero.pointsInTalent( talent, divineBranch );
 		}
 		layout();
 	}
@@ -420,7 +420,7 @@ public class TalentButton extends Button {
 	}
 
 	public void upgradeTalent(){
-		if (availableTalentPoints() > 0 && parent != null) {
+		if (availableTalentPoints() > 0 && parent != null && Dungeon.hero.pointsInTalent(talent) < talent.maxPoints()) {
 			Dungeon.hero.upgradeTalent(talent, divineBranch);
 			float oldWidth = fillApplied.width();
 			pointsInTalent++;

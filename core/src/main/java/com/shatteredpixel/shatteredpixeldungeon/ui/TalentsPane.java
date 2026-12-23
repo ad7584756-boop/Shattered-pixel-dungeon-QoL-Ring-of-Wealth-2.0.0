@@ -63,39 +63,40 @@ public class TalentsPane extends ScrollPane {
 
 		Ratmogrify.useRatroicEnergy = Dungeon.hero != null && Dungeon.hero.armorAbility instanceof Ratmogrify;
 
-		int tiersAvailable = 1;
+		int maxTiersAvailable = 1;
 
 		if (mode == TalentButton.Mode.INFO){
 			if (!Badges.isUnlocked(Badges.Badge.LEVEL_REACHED_1)){
-				tiersAvailable = 1;
+				maxTiersAvailable = 1;
 			} else if (!Badges.isUnlocked(Badges.Badge.LEVEL_REACHED_2) || !Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_2)){
-				tiersAvailable = 2;
+				maxTiersAvailable = 2;
 			} else if (!Badges.isUnlocked(Badges.Badge.BOSS_SLAIN_4)){
-				tiersAvailable = 3;
+				maxTiersAvailable = 3;
 			} else {
-				tiersAvailable = Talent.MAX_TALENT_TIERS;
+				maxTiersAvailable = Talent.MAX_TALENT_TIERS;
 			}
 		} else {
-			while (tiersAvailable < Talent.MAX_TALENT_TIERS
-					&& Dungeon.hero.lvl+1 >= Talent.tierLevelThresholds[tiersAvailable+1]){
-				tiersAvailable++;
+			while (maxTiersAvailable < Talent.MAX_TALENT_TIERS
+					&& Dungeon.hero.lvl+1 >= Talent.tierLevelThresholds[maxTiersAvailable+1]){
+				maxTiersAvailable++;
 			}
+		}
+
+		int tiersAvailable = maxTiersAvailable;
+		if (mode != TalentButton.Mode.INFO){
 			if (tiersAvailable > 2 && Dungeon.hero.subClass == HeroSubClass.NONE){
 				tiersAvailable = 2;
 			} else if (tiersAvailable > 3 && Dungeon.hero.armorAbility == null){
 				tiersAvailable = 3;
 			}
 		}
-
 		tiersAvailable = Math.min(tiersAvailable, talents.size());
 
-		for (int i = 0; i < Math.min(tiersAvailable, talents.size()); i++){
+		for (int i = 0; i < tiersAvailable; i++){
 			if (talents.get(i).isEmpty()) continue;
-
 			TalentTierPane pane = new TalentTierPane(talents.get(i), i+1, mode, this, false);
 			panes.add(pane);
 			content.add(pane);
-
 			ColorBlock sep = new ColorBlock(0, 1, 0xFF000000);
 			separators.add(sep);
 			content.add(sep);
@@ -106,7 +107,17 @@ public class TalentsPane extends ScrollPane {
 			divineTitle = PixelScene.renderTextBlock(Messages.get(this, "divine_branch_title", Dungeon.hero.divineTalentClass.title()), 8);
 			divineTitle.hardlight(Window.TITLE_COLOR);
 			content.add(divineTitle);
-			for (int i = 0; i < Math.min(tiersAvailable, Dungeon.hero.divineTalents.size()); i++){
+
+			int divineTiersAvailable = maxTiersAvailable;
+			if (mode != TalentButton.Mode.INFO){
+				if (divineTiersAvailable > 2 && Dungeon.hero.divineTalentSubClass == HeroSubClass.NONE){
+					divineTiersAvailable = 2;
+				} else if (divineTiersAvailable > 3 && Dungeon.hero.divineTalentArmorAbility == null){
+					divineTiersAvailable = 3;
+				}
+			}
+			divineTiersAvailable = Math.min(divineTiersAvailable, Dungeon.hero.divineTalents.size());
+			for (int i = 0; i < divineTiersAvailable; i++){
 				if (Dungeon.hero.divineTalents.get(i).isEmpty()) continue;
 				TalentTierPane pane = new TalentTierPane(Dungeon.hero.divineTalents.get(i), i+1, mode, this, true);
 				divinePanes.add(pane);
@@ -310,7 +321,7 @@ public class TalentsPane extends ScrollPane {
 				stars.clear();
 			}
 
-			int totStars = Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] + Dungeon.hero.bonusTalentPoints(tier);
+			int totStars = Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] + (divineBranch ? Dungeon.hero.divineBonusTalentPoints(tier) : Dungeon.hero.bonusTalentPoints(tier));
 			int openStars = divineBranch ? Dungeon.hero.divineTalentPointsAvailable(tier) : Dungeon.hero.talentPointsAvailable(tier);
 			int usedStars = divineBranch ? Dungeon.hero.divineTalentPointsSpent(tier) : Dungeon.hero.talentPointsSpent(tier);
 			for (int i = 0; i < totStars; i++){

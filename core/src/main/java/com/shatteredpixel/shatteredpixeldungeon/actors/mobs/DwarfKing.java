@@ -84,7 +84,7 @@ public class DwarfKing extends Mob {
 	{
 		spriteClass = KingSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE) ? 500000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 700 : 300);
+		HP = HT = Challenges.isOverkillMode() ? 500000 : (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 700 : 300);
 		EXP = 40;
 		defenseSkill = 22;
 
@@ -94,7 +94,7 @@ public class DwarfKing extends Mob {
 
 	@Override
 	public int damageRoll() {
-		if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) return 5000;
+		if (Challenges.isOverkillMode()) return 5000;
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) return 70;
 		return Random.NormalIntRange( 15, 25 );
 	}
@@ -702,7 +702,7 @@ public class DwarfKing extends Mob {
 					m.pos = pos;
 					m.maxLvl = -2;
 					float phaseMultiplier = 1f;
-					if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+					if (Challenges.isOverkillMode()) {
 						m.HT += 500;
 						m.HP += 500;
 					}
@@ -713,7 +713,7 @@ public class DwarfKing extends Mob {
 					}
 					GameScene.add(m);
 					if (phaseMultiplier > 1f) Buff.affect(m, KingMinionScaling.class).multiplier = phaseMultiplier;
-					if (Dungeon.isChallenged(Challenges.OVERKILL_DOOM_MODE)) {
+					if (Challenges.isOverkillMode()) {
 						Buff.affect(m, ChampionEnemy.Growing.class);
 					}
 					Dungeon.level.occupyCell(m);
